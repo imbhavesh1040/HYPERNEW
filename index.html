@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <title>Study Tracker</title>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+    body{
+      min-height:100vh;
+      background:radial-gradient(circle at top,#4f46e5,#020617 55%);
+      color:#e5e7eb;
+      padding:14px;
+      padding-bottom:calc(14px + env(safe-area-inset-bottom));
+    }
+    .app{
+      width:100%;
+      max-width:900px;
+      margin:0 auto;
+      background:rgba(15,23,42,.90);
+      border:1px solid rgba(148,163,184,.35);
+      border-radius:18px;
+      padding:14px;
+      box-shadow:0 22px 55px rgba(2,6,23,.7);
+      backdrop-filter:blur(14px);
+    }
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+    h1{font-size:1.05rem;font-weight:900;color:#f8fafc;letter-spacing:.02em}
+
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    input{
+      flex:1;min-width:170px;
+      padding:10px 12px;border-radius:999px;
+      border:1px solid rgba(148,163,184,.55);
+      background:rgba(2,6,23,.25);
+      color:#e5e7eb;
+      outline:none;
+      font-size:.86rem;
+    }
+    input::placeholder{color:#64748b}
+    button{
+      padding:10px 14px;border-radius:999px;border:none;
+      background:linear-gradient(135deg,#38bdf8,#4f46e5);
+      color:#ecfeff;font-weight:900;font-size:.82rem;cursor:pointer;
+    }
+    .ghost{
+      background:rgba(2,6,23,.18);
+      border:1px solid rgba(148,163,184,.45);
+      color:#e5e7eb;
+    }
+    .danger{border-color:rgba(251,113,133,.55);}
+
+    .panels{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+    @media (min-width:860px){ .panels{grid-template-columns:1fr 1fr;} }
+
+    .panel{
+      border:1px solid rgba(148,163,184,.25);
+      background:rgba(2,6,23,.16);
+      border-radius:16px;
+      padding:12px;
+    }
+    .panel h2{
+      font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;
+      color:#cbd5e1;margin-bottom:10px;
+    }
+
+    .stats{
+      display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      color:#94a3b8;font-size:.8rem;margin-bottom:10px;
+    }
+    .stats strong{color:#e5e7eb}
+    .bar{height:10px;border-radius:999px;background:rgba(148,163,184,.16);border:1px solid rgba(148,163,184,.20);overflow:hidden}
+    .bar>div{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#38bdf8,#4f46e5);border-radius:999px;transition:width .2s ease}
+
+    .list{max-height:420px;overflow:auto;padding-right:4px}
+    .item{
+      margin-bottom:10px;
+      border:1px solid rgba(148,163,184,.45);
+      background:rgba(15,23,42,.92);
+      border-radius:14px;
+      padding:12px;
+      display:flex;gap:10px;justify-content:space-between;align-items:stretch;
+    }
+    .item.running{border-color:rgba(56,189,248,.85)}
+    .item.completed{border-color:rgba(34,197,94,.65);background:linear-gradient(135deg,rgba(34,197,94,.10),rgba(15,23,42,.92))}
+    .left{flex:1;min-width:0}
+    .name{font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+    .meta{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .badge2{
+      font-size:.72rem;color:#cbd5e1;
+      border:1px solid rgba(148,163,184,.35);
+      background:rgba(2,6,23,.22);
+      padding:3px 10px;border-radius:999px;
+      font-variant-numeric:tabular-nums;
+    }
+
+    .actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end;justify-content:center}
+    .mini{
+      padding:8px 12px;border-radius:999px;
+      border:1px solid rgba(148,163,184,.45);
+      background:rgba(2,6,23,.18);
+      color:#e5e7eb;
+      font-weight:900;font-size:.75rem;
+      cursor:pointer;
+      min-width:92px;
+    }
+    .mini.primary{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.12)}
+    .mini.warn{border-color:rgba(251,113,133,.55)}
+    .mini[disabled]{opacity:.45;cursor:not-allowed}
+
+    .secTitle{
+      margin-top:10px;
+      font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;
+      color:#94a3b8;
+    }
+    .row2{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+    .smallBtn{
+      padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,.55);
+      background:rgba(56,189,248,.10);color:#e0f2fe;font-weight:900;font-size:.75rem;cursor:pointer;
+    }
+    .chips{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+    .chip{
+      border:1px solid rgba(148,163,184,.30);
+      background:rgba(2,6,23,.16);
+      padding:6px 10px;border-radius:999px;
+      font-size:.75rem;color:#e5e7eb;
+      display:inline-flex;gap:8px;align-items:center;
+      cursor:pointer;
+      max-width:100%;
+    }
+    .chip.done{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.10)}
+    .chip button{
+      border:none;background:transparent;color:#94a3b8;cursor:pointer;font-weight:900;font-size:1rem;line-height:1;
+    }
+    .chip button:hover{color:#fda4af}
+
+    .board{max-height:420px;overflow:auto}
+    .bsec{
+      border:1px solid rgba(148,163,184,.20);
+      background:rgba(15,23,42,.42);
+      border-radius:14px;
+      padding:10px;
+      margin-bottom:10px;
+    }
+    .bhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
+    .bhead strong{color:#e5e7eb}
+    .bhead small{color:#94a3b8}
+    .vitem{
+      display:flex;gap:10px;align-items:flex-start;
+      border:1px solid rgba(148,163,184,.18);
+      background:rgba(2,6,23,.18);
+      border-radius:12px;
+      padding:10px;
+      margin-top:8px;
+      cursor:pointer;
+    }
+    .dot{width:10px;height:10px;border-radius:999px;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.14);margin-top:4px;flex-shrink:0}
+    .vitem.pending .dot{background:#94a3b8;box-shadow:0 0 0 4px rgba(148,163,184,.12)}
+    .vmain{min-width:0;flex:1}
+    .vtitle{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .vmeta{margin-top:4px;color:#94a3b8;font-size:.75rem;display:flex;gap:10px;flex-wrap:wrap}
+    .vdel{
+      border:none;background:transparent;color:#94a3b8;cursor:pointer;font-weight:900;font-size:1.1rem;line-height:1;
+      padding:2px 6px;border-radius:10px
+    }
+    .vdel:hover{color:#fda4af;background:rgba(251,113,133,.10)}
+
+    .backdrop{position:fixed;inset:0;background:rgba(2,6,23,.68);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .modal{width:100%;max-width:560px;background:rgba(15,23,42,.97);border:1px solid rgba(148,163,184,.35);border-radius:18px;overflow:hidden}
+    .modal header{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px dashed rgba(148,163,184,.25)}
+    .modal header h3{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:#cbd5e1}
+    .modal header button{border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:1.1rem;font-weight:900}
+    .modal .content{padding:14px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width:520px){.grid{grid-template-columns:1fr}}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field label{font-size:.72rem;color:#94a3b8}
+    .field input,.field select,.field textarea{
+      padding:10px 10px;border-radius:12px;border:1px solid rgba(148,163,184,.35);
+      background:rgba(2,6,23,.22);color:#e5e7eb;outline:none;font-size:.82rem
+    }
+    .field textarea{min-height:92px;resize:vertical}
+    .modal .actions{display:flex;gap:8px;justify-content:flex-end;padding:0 14px 14px}
+    .modal .actions .ghost{padding:10px 14px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Study Tracker</h1>
+    </header>
+
+    <div class="row">
+      <input id="subjectInput" type="text" placeholder="Add subject" />
+      <button id="addBtn">Add</button>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <input id="searchInput" type="text" placeholder="Search" />
+      <button class="ghost" id="pauseAllBtn">Pause</button>
+      <button class="ghost danger" id="resetTodayBtn">Reset</button>
+      <button class="ghost danger" id="clearAllBtn">Clear</button>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <h2>Today</h2>
+        <div class="stats">
+          <div>Total: <strong id="totalCount">0</strong></div>
+          <div>Done: <strong id="completedCount">0</strong></div>
+          <div>Time: <strong id="totalTime">00:00:00</strong></div>
+        </div>
+        <div class="bar"><div id="goalBar"></div></div>
+        <div class="row" style="margin-top:10px">
+          <input id="goalInput" type="number" min="1" max="24" step="1" placeholder="Goal (hours)" />
+          <button class="ghost" id="setGoalBtn">Set</button>
+        </div>
+        <div class="stats" style="margin-top:10px">
+          <div>Goal: <strong id="goalLabel">4h</strong></div>
+          <div>Streak: <strong id="streakLabel">0</strong></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Covered</h2>
+        <div id="coveredBoard" class="board"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <h2>Subjects</h2>
+      <div id="subjectsList" class="list"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <h3>Manual</h3>
+        <button id="closeModalBtn">×</button>
+      </header>
+      <div class="content">
+        <div class="grid">
+          <div class="field">
+            <label>Subject</label>
+            <input id="mName" type="text" />
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="mStatus">
+              <option value="pending">Pending</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Hours</label>
+            <input id="mHours" type="number" min="0" step="0.1" />
+          </div>
+          <div class="field">
+            <label>Minutes</label>
+            <input id="mMinutes" type="number" min="0" step="1" />
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <label>Bulk covered (1 line = 1 item)</label>
+          <textarea id="mCoveredBulk"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="ghost danger" id="deleteSubjectBtn">Delete</button>
+        <button class="ghost" id="saveModalBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const STORAGE_KEY = "study_tracker_mobile_clean_v1";
+
+  let state = {
+    meta: { dailyGoalHours: 4, streak: 0, lastStudyDateYYYYMMDD: null },
+    items: [],
+    sessions: []
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  const subjectInput = $("subjectInput");
+  const addBtn = $("addBtn");
+  const searchInput = $("searchInput");
+  const pauseAllBtn = $("pauseAllBtn");
+  const resetTodayBtn = $("resetTodayBtn");
+  const clearAllBtn = $("clearAllBtn");
+
+  const totalCount = $("totalCount");
+  const completedCount = $("completedCount");
+  const totalTime = $("totalTime");
+  const goalBar = $("goalBar");
+  const goalLabel = $("goalLabel");
+  const streakLabel = $("streakLabel");
+  const goalInput = $("goalInput");
+  const setGoalBtn = $("setGoalBtn");
+
+  const subjectsList = $("subjectsList");
+  const coveredBoard = $("coveredBoard");
+
+  // modal
+  const modalBackdrop = $("modalBackdrop");
+  const closeModalBtn = $("closeModalBtn");
+  const saveModalBtn = $("saveModalBtn");
+  const deleteSubjectBtn = $("deleteSubjectBtn");
+  const mName = $("mName");
+  const mStatus = $("mStatus");
+  const mHours = $("mHours");
+  const mMinutes = $("mMinutes");
+  const mCoveredBulk = $("mCoveredBulk");
+  let modalSubjectId = null;
+
+  function safeParse(json, fallback){ try{ return JSON.parse(json);}catch{ return fallback; } }
+  function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function loadState(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const parsed = safeParse(raw, null);
+    if(!parsed || !parsed.meta || !Array.isArray(parsed.items) || !Array.isArray(parsed.sessions)) return;
+    state = parsed;
+  }
+
+  function nowMs(){ return Date.now(); }
+  function toYYYYMMDD(ms){
+    const d = new Date(ms);
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,"0");
+    const day = String(d.getDate()).padStart(2,"0");
+    return `${y}-${m}-${day}`;
+  }
+  function formatHMS(ms){
+    const totalSeconds = Math.floor(ms/1000);
+    const h = Math.floor(totalSeconds/3600);
+    const m = Math.floor((totalSeconds%3600)/60);
+    const s = totalSeconds%60;
+    const pad = (n)=>String(n).padStart(2,"0");
+    return `${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+  function getEffectiveElapsed(item){
+    if(!item.running || !item.startedAt) return item.elapsedMs || 0;
+    return (item.elapsedMs || 0) + (nowMs() - item.startedAt);
+  }
+  function uuid(){
+    return (crypto?.randomUUID ? crypto.randomUUID() : String(nowMs()) + Math.random().toString(16).slice(2));
+  }
+
+  function ensureMetaToday(){
+    const today = toYYYYMMDD(nowMs());
+    if(!state.meta.lastStudyDateYYYYMMDD) state.meta.lastStudyDateYYYYMMDD = today;
+  }
+  function addStudyDayToStreak(dateYYYYMMDD){
+    const last = state.meta.lastStudyDateYYYYMMDD;
+    if(!last){ state.meta.lastStudyDateYYYYMMDD = dateYYYYMMDD; state.meta.streak = 1; return; }
+    if(dateYYYYMMDD === last) return;
+
+    const lastDate = new Date(last + "T00:00:00");
+    const curDate = new Date(dateYYYYMMDD + "T00:00:00");
+    const diffDays = Math.round((curDate - lastDate) / (24*3600*1000));
+    state.meta.streak = (diffDays === 1) ? (state.meta.streak + 1) : 1;
+    state.meta.lastStudyDateYYYYMMDD = dateYYYYMMDD;
+  }
+
+  function addSubject(){
+    const name = subjectInput.value.trim();
+    if(!name){ subjectInput.focus(); return; }
+    state.items.unshift({
+      id: uuid(),
+      name,
+      completed: false,
+      elapsedMs: 0,
+      running: false,
+      startedAt: null,
+      topics: [],
+      covered: []
+    });
+    subjectInput.value = "";
+    ensureMetaToday();
+    saveState();
+    renderAll();
+  }
+
+  function startItem(id){
+    state.items.forEach(it => { if(it.running && it.id !== id) pauseItem(it.id); });
+    const item = state.items.find(x=>x.id===id);
+    if(!item || item.completed) return;
+    item.running = true;
+    item.startedAt = nowMs();
+  }
+
+  function pauseItem(id){
+    const item = state.items.find(x=>x.id===id);
+    if(!item || !item.running) return;
+
+    const end = nowMs();
+    const start = item.startedAt;
+    const duration = Math.max(0, end - start);
+
+    item.elapsedMs = getEffectiveElapsed(item);
+    item.running = false;
+    item.startedAt = null;
+
+    const dateYYYYMMDD = toYYYYMMDD(end);
+    state.sessions.push({
+      id: uuid(),
+      subjectId: item.id,
+      subjectName: item.name,
+      start, end,
+      durationMs: duration,
+      dateYYYYMMDD
+    });
+    addStudyDayToStreak(dateYYYYMMDD);
+  }
+
+  function pauseAll(){
+    state.items.forEach(it => { if(it.running) pauseItem(it.id); });
+    saveState();
+    renderAll();
+  }
+
+  function toggleComplete(id){
+    const item = state.items.find(x=>x.id===id);
+    if(!item) return;
+    if(item.running) pauseItem(item.id);
+    item.completed = !item.completed;
+    saveState();
+    renderAll();
+  }
+
+  function resetSubjectTime(id){
+    const item = state.items.find(x=>x.id===id);
+    if(!item) return;
+    if(item.running) pauseItem(item.id);
+    item.elapsedMs = 0;
+    item.running = false;
+    item.startedAt = null;
+    saveState();
+    renderAll();
+  }
+
+  function deleteSubject(id){
+    const item = state.items.find(x=>x.id===id);
+    if(item?.running) pauseItem(id);
+    state.items = state.items.filter(x=>x.id!==id);
+    saveState();
+    renderAll();
+  }
+
+  function resetToday(){
+    pauseAll();
+    const today = toYYYYMMDD(nowMs());
+    const todays = state.sessions.filter(s=>s.dateYYYYMMDD===today);
+
+    const bySubject = new Map();
+    todays.forEach(s => bySubject.set(s.subjectId, (bySubject.get(s.subjectId)||0) + s.durationMs));
+
+    state.items.forEach(it=>{
+      const sub = bySubject.get(it.id)||0;
+      it.elapsedMs = Math.max(0,(it.elapsedMs||0)-sub);
+    });
+
+    state.sessions = state.sessions.filter(s=>s.dateYYYYMMDD!==today);
+    saveState();
+    renderAll();
+  }
+
+  function clearAllData(){
+    const ok = confirm("Clear all data?");
+    if(!ok) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = { meta: { dailyGoalHours: 4, streak: 0, lastStudyDateYYYYMMDD: null }, items: [], sessions: [] };
+    ensureMetaToday();
+    saveState();
+    renderAll();
+  }
+
+  function addTopic(subjectId, text){
+    const item = state.items.find(i=>i.id===subjectId);
+    if(!item) return;
+    const t = text.trim();
+    if(!t) return;
+    item.topics.unshift({ id: uuid(), text: t, done: false, addedAt: nowMs() });
+    saveState(); renderAll();
+  }
+  function toggleTopic(subjectId, tid){
+    const item = state.items.find(i=>i.id===subjectId);
+    const tp = item?.topics?.find(t=>t.id===tid);
+    if(!tp) return;
+    tp.done = !tp.done;
+    saveState(); renderAll();
+  }
+  function deleteTopic(subjectId, tid){
+    const item = state.items.find(i=>i.id===subjectId);
+    if(!item) return;
+    item.topics = (item.topics||[]).filter(t=>t.id!==tid);
+    saveState(); renderAll();
+  }
+
+  function addCovered(subjectId, text){
+    const item = state.items.find(i=>i.id===subjectId);
+    if(!item) return;
+    const t = text.trim();
+    if(!t) return;
+    item.covered.unshift({ id: uuid(), text: t, done: true, addedAt: nowMs() });
+    saveState(); renderAll();
+  }
+  function toggleCovered(subjectId, cid){
+    const item = state.items.find(i=>i.id===subjectId);
+    const c = item?.covered?.find(x=>x.id===cid);
+    if(!c) return;
+    c.done = !c.done;
+    saveState(); renderAll();
+  }
+  function deleteCovered(subjectId, cid){
+    const item = state.items.find(i=>i.id===subjectId);
+    if(!item) return;
+    item.covered = (item.covered||[]).filter(x=>x.id!==cid);
+    saveState(); renderAll();
+  }
+
+  function openModal(subjectId){
+    const item = state.items.find(i=>i.id===subjectId);
+    if(!item) return;
+    if(item.running) pauseItem(item.id);
+
+    modalSubjectId = item.id;
+    mName.value = item.name || "";
+    mStatus.value = item.completed ? "done" : "pending";
+
+    const ms = item.elapsedMs || 0;
+    const totalMinutes = Math.floor(ms/60000);
+    const hh = Math.floor(totalMinutes/60);
+    const mm = totalMinutes % 60;
+    mHours.value = String(hh);
+    mMinutes.value = String(mm);
+    mCoveredBulk.value = "";
+
+    modalBackdrop.style.display = "flex";
+  }
+  function closeModal(){ modalBackdrop.style.display = "none"; modalSubjectId = null; }
+  function saveModal(){
+    if(!modalSubjectId) return;
+    const item = state.items.find(i=>i.id===modalSubjectId);
+    if(!item) return;
+
+    const nm = mName.value.trim();
+    if(nm) item.name = nm;
+
+    item.completed = (mStatus.value === "done");
+    if(item.completed){ item.running=false; item.startedAt=null; }
+
+    const h = Math.max(0, Number(mHours.value||0));
+    const m = Math.max(0, Number(mMinutes.value||0));
+    item.elapsedMs = Math.floor((h*3600 + m*60) * 1000);
+
+    const bulk = (mCoveredBulk.value || "").split("\n").map(x=>x.trim()).filter(Boolean);
+    if(bulk.length){
+      bulk.reverse().forEach(line=>{
+        item.covered.unshift({ id: uuid(), text: line, done: true, addedAt: nowMs() });
+      });
+    }
+
+    saveState();
+    renderAll();
+    closeModal();
+  }
+  function deleteModal(){
+    if(!modalSubjectId) return;
+    if(!confirm("Delete subject?")) return;
+    deleteSubject(modalSubjectId);
+    closeModal();
+  }
+
+  function updateStats(){
+    const items = state.items;
+    totalCount.textContent = items.length;
+    completedCount.textContent = items.filter(i=>i.completed).length;
+
+    const totalMs = items.reduce((acc,it)=>acc + getEffectiveElapsed(it),0);
+    totalTime.textContent = formatHMS(totalMs);
+
+    goalLabel.textContent = `${state.meta.dailyGoalHours}h`;
+    streakLabel.textContent = String(state.meta.streak);
+
+    const goalMs = state.meta.dailyGoalHours * 3600 * 1000;
+    const pct = goalMs>0 ? Math.min(100, Math.round((totalMs/goalMs)*100)) : 0;
+    goalBar.style.width = pct + "%";
+  }
+
+  function buildSubjectCard(item, container){
+    const card = document.createElement("div");
+    card.className = "item" + (item.running ? " running" : "") + (item.completed ? " completed" : "");
+
+    const left = document.createElement("div");
+    left.className = "left";
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = item.name;
+    name.addEventListener("click", ()=>toggleComplete(item.id));
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+
+    const timer = document.createElement("div");
+    timer.className = "badge2";
+    timer.textContent = formatHMS(getEffectiveElapsed(item));
+
+    const st = document.createElement("div");
+    st.className = "badge2";
+    st.textContent = item.completed ? "Done" : (item.running ? "Running" : "Pending");
+
+    const tt = (item.topics||[]).length;
+    const td = (item.topics||[]).filter(t=>t.done).length;
+    const ct = (item.covered||[]).length;
+    const cd = (item.covered||[]).filter(c=>c.done).length;
+
+    const tCount = document.createElement("div");
+    tCount.className = "badge2";
+    tCount.textContent = `Topics ${td}/${tt}`;
+
+    const cCount = document.createElement("div");
+    cCount.className = "badge2";
+    cCount.textContent = `Covered ${cd}/${ct}`;
+
+    meta.appendChild(timer); meta.appendChild(st); meta.appendChild(tCount); meta.appendChild(cCount);
+
+    const tTitle = document.createElement("div");
+    tTitle.className = "secTitle";
+    tTitle.textContent = "Topics";
+
+    const tRow = document.createElement("div");
+    tRow.className = "row2";
+    const tInput = document.createElement("input");
+    tInput.placeholder = "Add topic";
+    const tBtn = document.createElement("button");
+    tBtn.className = "smallBtn";
+    tBtn.textContent = "Add";
+    const addTopicNow = ()=>{ addTopic(item.id, tInput.value); tInput.value=""; tInput.focus(); };
+    tBtn.addEventListener("click",(e)=>{e.stopPropagation(); addTopicNow();});
+    tInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); addTopicNow(); }});
+    tRow.appendChild(tInput); tRow.appendChild(tBtn);
+
+    const tChips = document.createElement("div");
+    tChips.className = "chips";
+    (item.topics||[]).slice(0,60).forEach(tp=>{
+      const chip = document.createElement("div");
+      chip.className = "chip" + (tp.done ? " done" : "");
+      const txt = document.createElement("span");
+      txt.textContent = tp.done ? `✓ ${tp.text}` : tp.text;
+      const del = document.createElement("button");
+      del.textContent = "×";
+      chip.addEventListener("click",(e)=>{ if(e.target===del) return; toggleTopic(item.id,tp.id); });
+      del.addEventListener("click",(e)=>{ e.stopPropagation(); deleteTopic(item.id,tp.id); });
+      chip.appendChild(txt); chip.appendChild(del);
+      tChips.appendChild(chip);
+    });
+
+    const cTitle = document.createElement("div");
+    cTitle.className = "secTitle";
+    cTitle.textContent = "Covered";
+
+    const cRow = document.createElement("div");
+    cRow.className = "row2";
+    const cInput = document.createElement("input");
+    cInput.placeholder = "Add covered";
+    const cBtn = document.createElement("button");
+    cBtn.className = "smallBtn";
+    cBtn.textContent = "Add";
+    const addCoveredNow = ()=>{ addCovered(item.id, cInput.value); cInput.value=""; cInput.focus(); };
+    cBtn.addEventListener("click",(e)=>{e.stopPropagation(); addCoveredNow();});
+    cInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); addCoveredNow(); }});
+    cRow.appendChild(cInput); cRow.appendChild(cBtn);
+
+    const cChips = document.createElement("div");
+    cChips.className = "chips";
+    (item.covered||[]).slice(0,40).forEach(c=>{
+      const chip = document.createElement("div");
+      chip.className = "chip" + (c.done ? " done" : "");
+      const txt = document.createElement("span");
+      txt.textContent = c.done ? `✓ ${c.text}` : c.text;
+      const del = document.createElement("button");
+      del.textContent = "×";
+      chip.addEventListener("click",(e)=>{ if(e.target===del) return; toggleCovered(item.id,c.id); });
+      del.addEventListener("click",(e)=>{ e.stopPropagation(); deleteCovered(item.id,c.id); });
+      chip.appendChild(txt); chip.appendChild(del);
+      cChips.appendChild(chip);
+    });
+
+    left.appendChild(name);
+    left.appendChild(meta);
+    left.appendChild(tTitle); left.appendChild(tRow); left.appendChild(tChips);
+    left.appendChild(cTitle); left.appendChild(cRow); left.appendChild(cChips);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const startBtn = document.createElement("button");
+    startBtn.className = "mini primary";
+    startBtn.textContent = item.running ? "Pause" : "Start";
+    if(item.completed) startBtn.disabled = true;
+    startBtn.addEventListener("click",(e)=>{
+      e.stopPropagation();
+      if(item.running) pauseItem(item.id); else startItem(item.id);
+      saveState(); renderAll();
+    });
+
+    const manualBtn = document.createElement("button");
+    manualBtn.className = "mini";
+    manualBtn.textContent = "Manual";
+    manualBtn.addEventListener("click",(e)=>{ e.stopPropagation(); openModal(item.id); });
+
+    const resetBtn = document.createElement("button");
+    resetBtn.className = "mini";
+    resetBtn.textContent = "Reset";
+    resetBtn.addEventListener("click",(e)=>{ e.stopPropagation(); resetSubjectTime(item.id); });
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "mini warn";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click",(e)=>{ e.stopPropagation(); if(confirm("Delete?")) deleteSubject(item.id); });
+
+    actions.appendChild(startBtn);
+    actions.appendChild(manualBtn);
+    actions.appendChild(resetBtn);
+    actions.appendChild(delBtn);
+
+    card.appendChild(left);
+    card.appendChild(actions);
+    container.appendChild(card);
+  }
+
+  function renderSubjects(){
+    const q = (searchInput.value||"").trim().toLowerCase();
+    const filtered = state.items.filter(it=>{
+      if(!q) return true;
+      const nameHit = (it.name||"").toLowerCase().includes(q);
+      const topicHit = (it.topics||[]).some(t=>(t.text||"").toLowerCase().includes(q));
+      const covHit = (it.covered||[]).some(c=>(c.text||"").toLowerCase().includes(q));
+      return nameHit || topicHit || covHit;
+    });
+
+    subjectsList.innerHTML = "";
+    filtered.forEach(it=> buildSubjectCard(it, subjectsList));
+  }
+
+  function renderCoveredBoard(){
+    const q = (searchInput.value||"").trim().toLowerCase();
+
+    const subjects = state.items
+      .map(s=>{
+        const cov = (s.covered||[]);
+        const filteredCov = !q ? cov : cov.filter(c =>
+          (s.name||"").toLowerCase().includes(q) || (c.text||"").toLowerCase().includes(q)
+        );
+        return { subjectId: s.id, subject: s.name, covered: filteredCov };
+      })
+      .filter(s=> s.covered.length > 0)
+      .sort((a,b)=> a.subject.localeCompare(b.subject));
+
+    coveredBoard.innerHTML = "";
+    subjects.forEach(s=>{
+      const doneCount = s.covered.filter(c=>c.done).length;
+      const totalCount = s.covered.length;
+
+      const sec = document.createElement("div");
+      sec.className = "bsec";
+
+      const head = document.createElement("div");
+      head.className = "bhead";
+      head.innerHTML = `<div><strong>${escapeHTML(s.subject)}</strong></div><div><small>${doneCount}/${totalCount}</small></div>`;
+      sec.appendChild(head);
+
+      s.covered
+        .slice()
+        .sort((a,b)=>(b.addedAt||0)-(a.addedAt||0))
+        .slice(0,140)
+        .forEach(c=>{
+          const row = document.createElement("div");
+          row.className = "vitem" + (c.done ? "" : " pending");
+          row.dataset.sid = s.subjectId;
+          row.dataset.cid = c.id;
+
+          const dateTxt = c.addedAt ? new Date(c.addedAt).toLocaleString() : "";
+          row.innerHTML = `
+            <div class="dot"></div>
+            <div class="vmain">
+              <div class="vtitle">${c.done ? "✓ " : ""}${escapeHTML(c.text)}</div>
+              <div class="vmeta"><span>${escapeHTML(dateTxt)}</span><span>${c.done ? "Done" : "Pending"}</span></div>
+            </div>
+            <button class="vdel" title="Delete">×</button>
+          `;
+          sec.appendChild(row);
+        });
+
+      coveredBoard.appendChild(sec);
+    });
+  }
+
+  function escapeHTML(str){
+    return String(str ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function renderAll(){
+    updateStats();
+    renderCoveredBoard();
+    renderSubjects();
+  }
+
+  coveredBoard.addEventListener("click",(e)=>{
+    const delBtn = e.target.closest(".vdel");
+    const row = e.target.closest(".vitem");
+    if(!row) return;
+
+    const sid = row.dataset.sid;
+    const cid = row.dataset.cid;
+    if(!sid || !cid) return;
+
+    if(delBtn){
+      e.stopPropagation();
+      if(confirm("Delete item?")) deleteCovered(sid, cid);
+      return;
+    }
+    toggleCovered(sid, cid);
+  });
+
+  addBtn.addEventListener("click", addSubject);
+  subjectInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter") addSubject(); });
+  searchInput.addEventListener("input", renderAll);
+  pauseAllBtn.addEventListener("click", pauseAll);
+  resetTodayBtn.addEventListener("click", ()=>{ if(confirm("Reset today?")) resetToday(); });
+  clearAllBtn.addEventListener("click", clearAllData);
+
+  setGoalBtn.addEventListener("click", ()=>{
+    const v = Number(goalInput.value);
+    if(!Number.isFinite(v) || v<=0) return;
+    state.meta.dailyGoalHours = Math.min(24, Math.max(1, Math.floor(v)));
+    goalInput.value = "";
+    saveState();
+    renderAll();
+  });
+
+  closeModalBtn.addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click",(e)=>{ if(e.target===modalBackdrop) closeModal(); });
+  saveModalBtn.addEventListener("click", saveModal);
+  deleteSubjectBtn.addEventListener("click", deleteModal);
+
+  setInterval(()=>{ if(state.items.some(it=>it.running)) renderAll(); }, 1000);
+
+  loadState();
+  state.items.forEach(it=>{
+    it.running = false; it.startedAt = null;
+    if(!Array.isArray(it.topics)) it.topics = [];
+    if(!Array.isArray(it.covered)) it.covered = [];
+  });
+  ensureMetaToday();
+  saveState();
+  renderAll();
+</script>
+</body>
+</html>
